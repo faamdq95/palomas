@@ -1,0 +1,378 @@
+:root {
+  color-scheme: dark;
+  --fondo: #1b1a17;
+  --tarjeta: #2a2824;
+  --borde: #3d3a34;
+  --texto: #f2ede3;
+  --suave: #b3ab9c;
+  --acento: #f2b33d;
+  --bien: #4cc46a;
+  --mal: #ff4d3d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 19px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+}
+
+.pantalla {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 16px 40px;
+  text-align: center;
+}
+
+.barra-superior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.volver-hub {
+  color: var(--acento);
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta);
+}
+
+.volver-hub:hover {
+  border-color: var(--acento);
+}
+
+.version {
+  display: inline-block;
+  background: #2f6fe0;
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+  border-radius: 10px;
+  padding: 4px 12px;
+  margin: 0;
+}
+
+.titulo {
+  font-size: clamp(36px, 6vw, 48px);
+  font-weight: 900;
+  letter-spacing: -1px;
+  margin: 10px 0 6px;
+  color: var(--acento);
+}
+
+.bajada {
+  color: var(--suave);
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.grande {
+  display: block;
+  width: 100%;
+  background: var(--acento);
+  color: var(--fondo);
+  font-weight: 900;
+  font-size: clamp(22px, 4vw, 28px);
+  border-radius: 16px;
+  padding: 20px 18px;
+}
+
+.grande:disabled {
+  background: var(--borde);
+  color: var(--suave);
+  cursor: default;
+}
+
+.nota {
+  color: var(--suave);
+  font-size: 15px;
+  margin: 10px 0 14px;
+}
+
+.chico {
+  background: var(--tarjeta);
+  border: 2px solid var(--borde);
+  color: var(--texto);
+  font-weight: 700;
+  border-radius: 14px;
+  padding: 12px 22px;
+  font-size: 17px;
+}
+
+.chico:hover {
+  border-color: var(--acento);
+}
+
+.chico:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ayuda {
+  text-align: left;
+  background: var(--tarjeta);
+  border: 2px solid var(--borde);
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin: 18px 0;
+  font-size: 15px;
+}
+
+.ayuda ul {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  color: var(--suave);
+}
+
+.ayuda li {
+  margin: 5px 0;
+}
+
+.error {
+  background: #3a1d1a;
+  border: 2px solid var(--mal);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 14px 0;
+  font-size: 16px;
+}
+
+.seccion {
+  background: var(--tarjeta);
+  border: 2px solid var(--borde);
+  border-radius: 18px;
+  padding: 16px 16px 18px;
+  margin: 14px 0;
+}
+
+.seccion h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--texto);
+}
+
+.seccion .chico {
+  margin-top: 10px;
+}
+
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 6px 0 12px;
+}
+
+.ficha {
+  background: var(--fondo);
+  border: 2px solid var(--borde);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+}
+
+.ficha b {
+  font-size: 18px;
+}
+
+.ficha span {
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.ficha.elegida {
+  border-color: var(--acento);
+  background: #3a3220;
+}
+
+.nuevo {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.nuevo input {
+  font: inherit;
+  background: var(--fondo);
+  color: var(--texto);
+  border: 2px solid var(--borde);
+  border-radius: 12px;
+  padding: 10px 12px;
+  width: 210px;
+}
+
+.vista video {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 12px;
+}
+
+/* Fullscreen 2D camera view */
+.camara {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 20;
+}
+
+.camara video,
+.camara canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.camara video {
+  transition: transform 0.2s ease-out;
+}
+
+.camara canvas {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hud-cam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(27, 26, 23, 0.82);
+}
+
+.hud-cam .info {
+  flex: 1;
+  text-align: center;
+  font-weight: 800;
+  font-size: 19px;
+  color: var(--acento);
+  white-space: pre;
+}
+
+.btn-cam {
+  background: #3a372f;
+  border: 2px solid var(--borde);
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-weight: 800;
+  min-width: 78px;
+  font-size: 16px;
+}
+
+.pie-cam {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 14px;
+  text-align: center;
+  background: rgba(27, 26, 23, 0.82);
+  color: var(--suave);
+  font-size: 16px;
+}
+
+.btn-mira,
+.btn-disparo {
+  position: absolute;
+  right: 14px;
+  border-radius: 16px;
+  font-weight: 900;
+  border: 2px solid var(--borde);
+}
+
+.btn-mira {
+  bottom: 62px;
+  background: rgba(27, 26, 23, 0.88);
+  padding: 12px 18px;
+  font-size: 18px;
+}
+
+.btn-disparo {
+  bottom: 122px;
+  background: #ff3b30;
+  color: #fff;
+  width: 112px;
+  height: 112px;
+  border-radius: 56px;
+  font-size: 20px;
+}
+
+.btn-disparo[hidden] {
+  display: none;
+}
+
+.cartel-cam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 32px));
+  background: rgba(27, 26, 23, 0.96);
+  border: 2px solid var(--borde);
+  border-radius: 18px;
+  padding: 18px;
+  text-align: center;
+}
+
+.cartel-cam .tit {
+  font-size: 32px;
+  font-weight: 900;
+}
+
+.cartel-cam p {
+  margin: 8px 0;
+  color: var(--texto);
+}
+
+.cartel-cam .fila {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.cartel-cam .grande {
+  width: auto;
+  padding: 14px 32px;
+  font-size: 22px;
+}
+
+.vr {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #24221e;
+}
+
+.vr canvas {
+  display: block;
+}
