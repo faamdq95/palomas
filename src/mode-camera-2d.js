@@ -268,7 +268,7 @@ export function startCamera2DPigeons({ app, sfx, guardado, vision, stream, alVol
 
     if (phase === 'jugando') {
       match.pasar(dt);
-      const pending = video.readyState >= 2 ? vision.analizar(video) : null;
+      const pending = video.readyState >= 2 ? vision.analizar(video, zoom) : null;
       if (pending) {
         pending.then((boxes) => {
           if (phase !== 'jugando' || closed) return;
@@ -396,12 +396,15 @@ export function startCamera2DPigeons({ app, sfx, guardado, vision, stream, alVol
       const s = Math.ceil(d.tiempo);
       infoEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}   ${d.palomas}/${d.meta} palomas   ${'❤'.repeat(d.vidas)}${'·'.repeat(3 - d.vidas)}`;
     }
+    const visErr = typeof vision.error === 'function' ? vision.error() : '';
     footerEl.textContent =
       now < camToastUntil
         ? camToast
-        : noBirdSec > 6
-          ? 'No veo pájaros. Apuntá la cámara a las palomas, quieto, y esperá un poco.'
-          : 'Tocá las palomas (mira verde). A los pajaritos (rojo), no.';
+        : visErr
+          ? `⚠️ IA: ${visErr}`
+          : noBirdSec > 6
+            ? 'No veo pájaros. Si están lejos, probá "Mira ×2" o "Mira ×4" para acercar la IA.'
+            : 'Tocá las palomas (mira verde). A los pajaritos (rojo), no.';
   }
 
   startMatch();

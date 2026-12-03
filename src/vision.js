@@ -1,6 +1,6 @@
 // Visión por computadora (MediaPipe Worker + tracking + detector de cámara frenada en Quest)
 
-export async function createBirdVision(basePath = './vision/', { umbral = 0.45 } = {}) {
+export async function createBirdVision(basePath = './vision/', { umbral = 0.22 } = {}) {
   const baseUrl = new URL(basePath, location.href).href;
   const worker = new Worker(baseUrl + 'trabajador.js');
 
@@ -16,38 +16,85 @@ export async function createBirdVision(basePath = './vision/', { umbral = 0.45 }
   let busy = false;
   let seq = 0;
   let pending = null;
+  let pendingCrop = null;
   let lastMs = 0;
+  let lastError = '';
 
   worker.onmessage = (e) => {
+    if (e.data.tipo === 'error') {
+      lastError = e.data.error || 'Error en reconocedor';
+      return;
+    }
     if (e.data.tipo !== 'resultado' || !pending) return;
     const res = pending;
+    const crop = pendingCrop;
     pending = null;
+    pendingCrop = null;
     busy = false;
     lastMs = e.data.ms || 0;
-    res(e.data.cajas || []);
+    const raw = e.data.cajas || [];
+    if (!crop) {
+      res(raw);
+      return;
+    }
+    res(
+      raw.map((c) => ({
+        ...c,
+        x: crop.ox + c.x * crop.sw,
+        y: crop.oy + c.y * crop.sh,
+        w: c.w * crop.sw,
+        h: c.h * crop.sh
+      }))
+    );
   };
 
   return {
-    analizar(video) {
-      if (busy || !video || !video.videoWidth) return null;
+    analizar(video, zoom = 1) {
+      if (busy || !video || !video.videoWidth || !video.videoHeight) return null;
       busy = true;
-      const w = Math.min(960, video.videoWidth);
-      const h = Math.round((w * video.videoHeight) / video.videoWidth);
-      return createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' })
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const z = Math.max(1, Number(zoom) || 1);
+
+      let bmpPromise;
+      let crop = null;
+      if (z > 1.05) {
+        const sw = Math.max(64, Math.round(vw / z));
+        const sh = Math.max(64, Math.round(vh / z));
+        const sx = Math.floor((vw - sw) / 2);
+        const sy = Math.floor((vh - sh) / 2);
+        const targetW = Math.min(768, sw);
+        const targetH = Math.max(2, Math.round((targetW * sh) / sw));
+        crop = { ox: sx / vw, oy: sy / vh, sw: sw / vw, sh: sh / vh };
+        bmpPromise = createImageBitmap(video, sx, sy, sw, sh, {
+          resizeWidth: targetW,
+          resizeHeight: targetH,
+          resizeQuality: 'medium'
+        });
+      } else {
+        const w = Math.min(768, vw);
+        const h = Math.max(2, Math.round((w * vh) / vw));
+        bmpPromise = createImageBitmap(video, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' });
+      }
+
+      return bmpPromise
         .then(
           (bmp) =>
             new Promise((resolve) => {
               pending = resolve;
+              pendingCrop = crop;
               worker.postMessage({ tipo: 'cuadro', id: ++seq, imagen: bmp }, [bmp]);
             })
         )
         .catch(() => {
           busy = false;
           pending = null;
+          pendingCrop = null;
           return [];
         });
     },
     ms: () => lastMs,
+    error: () => lastError,
     cerrar() {
       worker.terminate();
     }
@@ -199,7 +246,7 @@ export async function openEnvironmentCamera(deviceId = null) {
   return initialStream;
 }
 
-export function createBirdTracker({ cerca = 0.08, vida = 1200 } = {}) {
+export function createBirdTracker({ cerca = 0.12, vida = 1400 } = {}) {
   let nextId = 0;
   const pistas = [];
 
@@ -214,13 +261,25 @@ export function createBirdTracker({ cerca = 0.08, vida = 1200 } = {}) {
         for (const tr of pistas) {
           if (tr.visto === now) continue;
           const dist = Math.hypot(tr.cx - cx, tr.cy - cy);
-          if (dist < bestDist && dist < Math.max(cerca, tr.w * 0.8)) {
+          if (dist < bestDist && dist < Math.max(cerca, tr.w * 0.9)) {
             bestDist = dist;
             match = tr;
           }
         }
         if (!match) {
-          match = { id: `blanco-${nextId++}`, vistos: 0, suma: 0, seguro: 0, cx, cy, w: box.w, h: box.h, especie: '' };
+          match = {
+            id: `blanco-${nextId++}`,
+            vistos: 0,
+            suma: 0,
+            seguro: 0,
+            palomaTop: 0,
+            maxPuntaje: 0,
+            cx,
+            cy,
+            w: box.w,
+            h: box.h,
+            especie: ''
+          };
           pistas.push(match);
         }
         match.cx += (cx - match.cx) * 0.6;
@@ -230,6 +289,8 @@ export function createBirdTracker({ cerca = 0.08, vida = 1200 } = {}) {
         match.vistos++;
         match.suma += box.p || 0;
         match.seguro += box.seguro || 0;
+        if (box.palomaTop) match.palomaTop++;
+        if ((box.puntaje || 0) > match.maxPuntaje) match.maxPuntaje = box.puntaje || 0;
         if (box.especie) match.especie = box.especie;
         match.visto = now;
         match.caja = box;
@@ -239,10 +300,10 @@ export function createBirdTracker({ cerca = 0.08, vida = 1200 } = {}) {
       }
     },
     tipo(tr) {
-      if (tr.vistos < 2) return null;
-      if (tr.suma / tr.vistos >= 0.35) return 'paloma';
-      if (tr.seguro / tr.vistos >= 0.25) return 'otro';
-      return null;
+      // Si EfficientDet está muy seguro (>=0.30) lo mostramos de inmediato; si es dudoso, pedimos 2 cuadros
+      if (tr.vistos < 2 && tr.maxPuntaje < 0.30) return null;
+      if (tr.suma / tr.vistos >= 0.18 || tr.palomaTop / tr.vistos >= 0.5) return 'paloma';
+      return 'otro';
     },
     sacar(tr) {
       const idx = pistas.indexOf(tr);
